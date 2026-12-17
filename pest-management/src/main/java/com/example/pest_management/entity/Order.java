@@ -18,7 +18,7 @@ public class Order {
     private String paymentMethod;
     private String status;
 
-    // BỔ SUNG: Cờ đánh dấu User đã xem thông báo chưa (Mặc định là true - đã xem/không báo)
+    // Tracks whether the user has viewed recent order status updates
     @Column(columnDefinition = "boolean default true")
     private boolean isViewed = true;
 

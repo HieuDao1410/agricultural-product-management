@@ -25,7 +25,6 @@ public class CustomUserDetailsService implements UserDetailsService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Tài khoản không tồn tại!"));
 
-        // CHÚ Ý: Bắt sự kiện bị khóa tài khoản (Đã sửa lại gọi đúng hàm getIsBlocked)
         if (user.getIsBlocked()) {
             throw new LockedException("Tài khoản đã bị khóa");
         }

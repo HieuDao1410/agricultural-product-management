@@ -1,26 +1,22 @@
-from flask import Flask, request
-from ultralytics import YOLO
 import os
+import tempfile
+import uuid
+from flask import Flask, jsonify, request
+from ultralytics import YOLO
 
 app = Flask(__name__)
 
-# ==========================================
-# 1. TẢI MÔ HÌNH CỦA BẠN VÀO BỘ NHỚ
-# Đã đổi tên file thành file bạn vừa upload
-# ==========================================
-MODEL_PATH = "yolov8n_pest_model_v2_final.pt" 
+MODEL_PATH = os.getenv("YOLO_MODEL_PATH", "yolov8n_pest_model_v2_final.pt")
+CONFIDENCE_THRESHOLD = float(os.getenv("YOLO_CONFIDENCE", "0.25"))
 
+model = None
 if os.path.exists(MODEL_PATH):
     model = YOLO(MODEL_PATH)
-    print(f"=== [HỆ THỐNG AI] Đã tải thành công mô hình {MODEL_PATH} ===")
+    print(f"[AI Service] Loaded YOLOv8 model from {MODEL_PATH}")
 else:
-    print(f"=== [CẢNH BÁO] Không tìm thấy file {MODEL_PATH}! Vui lòng copy file này để chung thư mục với FlaskAPI.py ===")
+    print(f"[AI Service] WARNING: Model file not found at {MODEL_PATH}")
 
-# ==========================================
-# 2. TỪ ĐIỂN ÁNH XẠ LỚP (CLASS MAPPING)
-# ==========================================
-# Lưu ý: Thứ tự 0 đến 7 này phải khớp với thứ tự các nhãn (classes) 
-# mà bạn đã định nghĩa trong file data.yaml lúc train mô hình.
+# Class indices must match the order defined in data.yaml during training
 CLASS_MAPPING = {
     0: "sau_cuon_la_nho",
     1: "ngai_buom_dem",
@@ -29,55 +25,56 @@ CLASS_MAPPING = {
     4: "ray_nau",
     5: "ray_lung_trang",
     6: "voi_voi_hai_lua",
-    7: "ray_xanh_hai_lua"
+    7: "ray_xanh_hai_lua",
 }
 
-@app.route('/predict', methods=['POST'])
+
+@app.route("/health", methods=["GET"])
+def health():
+    return jsonify({
+        "status": "ok" if model is not None else "model_missing",
+        "model": MODEL_PATH,
+    }), 200 if model is not None else 503
+
+
+@app.route("/predict", methods=["POST"])
 def predict():
-    if 'file' not in request.files:
-        print("[LỖI] Request không chứa file")
-        return "unknown", 400
-        
-    file = request.files['file']
-    if file.filename == '':
+    if model is None:
+        return "unknown", 503
+
+    if "file" not in request.files:
         return "unknown", 400
 
-    # Lưu file tạm để đưa vào model
-    temp_filepath = "temp_prediction_image.jpg"
-    file.save(temp_filepath)
-    
+    file = request.files["file"]
+    if not file.filename:
+        return "unknown", 400
+
+    ext = os.path.splitext(file.filename)[1] or ".jpg"
+    temp_filepath = os.path.join(tempfile.gettempdir(), f"pest_{uuid.uuid4().hex}{ext}")
+
     try:
-        # Chạy AI dự đoán (Độ tin cậy > 25%)
-        results = model(temp_filepath, conf=0.25)
-        
+        file.save(temp_filepath)
+        results = model(temp_filepath, conf=CONFIDENCE_THRESHOLD)
+
         if len(results[0].boxes) > 0:
-            # Lấy object tự tin nhất
-            first_box = results[0].boxes[0]
-            class_id = int(first_box.cls[0].item())
-            confidence = float(first_box.conf[0].item())
-            
-            # Map sang Slug để gửi về Spring Boot
+            top_box = results[0].boxes[0]
+            class_id = int(top_box.cls[0].item())
+            confidence = float(top_box.conf[0].item())
             predicted_slug = CLASS_MAPPING.get(class_id, "unknown")
-            
-            print(f"[AI PHÁT HIỆN]: Nhãn ID = {class_id} -> Slug = '{predicted_slug}' (Độ tin cậy: {confidence:.2f})")
-            
-            if os.path.exists(temp_filepath):
-                os.remove(temp_filepath)
-                
+            print(f"[AI Prediction] class_id={class_id} -> slug='{predicted_slug}' (conf={confidence:.2f})")
             return predicted_slug
-            
-        else:
-            print("[AI THÔNG BÁO]: Không phát hiện thấy dịch hại.")
-            if os.path.exists(temp_filepath):
-                os.remove(temp_filepath)
-            return "unknown"
-            
-    except Exception as e:
-        print(f"[LỖI]: {str(e)}")
+
+        print("[AI Prediction] No pest detected.")
+        return "unknown"
+    except Exception as exc:
+        print(f"[AI Error] {exc}")
+        return "unknown", 500
+    finally:
         if os.path.exists(temp_filepath):
             os.remove(temp_filepath)
-        return "unknown"
 
-if __name__ == '__main__':
-    # Chạy API ở port 5000
-    app.run(host='0.0.0.0', port=5000, debug=True)
+
+if __name__ == "__main__":
+    port = int(os.getenv("FLASK_PORT", "5000"))
+    debug = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    app.run(host="0.0.0.0", port=port, debug=debug)

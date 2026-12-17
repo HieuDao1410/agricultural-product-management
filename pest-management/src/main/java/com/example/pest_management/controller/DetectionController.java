@@ -10,7 +10,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
-import com.example.pest_management.service.TelegramService; // === 1. CHÈN DÒNG IMPORT NÀY ===
+import com.example.pest_management.service.TelegramService;
 
 import java.security.Principal;
 import java.util.Optional;
@@ -19,7 +19,7 @@ import java.util.Optional;
 public class DetectionController {
     private final DetectionService detectionService;
     private final InsectRepository insectRepository;
-    private final UserRepository userRepository; // Bổ sung UserRepository
+    private final UserRepository userRepository;
     private final TelegramService telegramService;
 
     public DetectionController(DetectionService detectionService, InsectRepository insectRepository, UserRepository userRepository, TelegramService telegramService) {
@@ -30,7 +30,6 @@ public class DetectionController {
     }
 
     @PostMapping("/detect")
-    // Sửa "image" thành "file" và bổ sung Principal
     public String detectImage(@RequestParam("file") MultipartFile file, Model model, Principal principal) {
 
         // Lấy thông tin tài khoản đang đăng nhập để truyền ra Navbar

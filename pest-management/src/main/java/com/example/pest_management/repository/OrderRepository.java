@@ -17,10 +17,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findAllByOrderByOrderDateDesc();
 
-    // BỔ SUNG: Đếm số lượng đơn hàng có thay đổi mà User chưa xem
     int countByUserAndIsViewedFalse(User user);
 
-    // [TỐI ƯU HÓA] Cập nhật toàn bộ đơn hàng thành "Đã xem" bằng 1 câu lệnh SQL duy nhất
     @Modifying
     @Transactional
     @Query("UPDATE Order o SET o.isViewed = true WHERE o.user = :user AND o.isViewed = false")
