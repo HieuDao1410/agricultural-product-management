@@ -1,0 +1,20 @@
+# IDE / Editor
+.idea/
+*.iml
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+temp_*.jpg
+
+# Java / Maven
+pest-management/target/
+*.log
+
+# Environment & Local Uploads
+.env
+*.local
+uploads/

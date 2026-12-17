@@ -11,17 +11,18 @@ import com.example.pest_management.PestInfo;
 @Service
 public class TelegramService {
 
-    @Value("${telegram.bot.token}")
+    @Value("${telegram.bot.token:}")
     private String botToken;
 
-    @Value("${telegram.chat.id}")
+    @Value("${telegram.chat.id:}")
     private String chatId;
 
     private final RestTemplate restTemplate = new RestTemplate();
 
     public void sendPestNotification(Insect insect) {
-        // Kiểm tra phòng vệ (Guard Clause)
-        if (insect == null) return;
+        if (insect == null || botToken == null || botToken.isBlank() || chatId == null || chatId.isBlank()) {
+            return;
+        }
 
         String url = "https://api.telegram.org/bot" + botToken + "/sendMessage";
 
@@ -58,7 +59,6 @@ public class TelegramService {
                 solution
         );
 
-        // Tạo Map để đóng gói Payload thành cấu trúc JSON (CHỈ ĐỂ LẠI 1 KHỐI NÀY)
         Map<String, Object> requestBody = new HashMap<>();
         requestBody.put("chat_id", chatId);
         requestBody.put("text", messageText);

@@ -1,5 +1,6 @@
 package com.example.pest_management.service;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -13,7 +14,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class DetectionService {
-    private final String PYTHON_AI_API_URL = "http://localhost:5000/predict";
+
+    @Value("${ai.service.url:http://localhost:5000/predict}")
+    private String pythonAiApiUrl;
 
     public String detectPestFromImage(MultipartFile file) throws Exception {
         RestTemplate restTemplate = new RestTemplate();
@@ -27,7 +30,7 @@ public class DetectionService {
         });
 
         HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
-        ResponseEntity<String> response = restTemplate.postForEntity(PYTHON_AI_API_URL, requestEntity, String.class);
+        ResponseEntity<String> response = restTemplate.postForEntity(pythonAiApiUrl, requestEntity, String.class);
         return response.getBody();
     }
 }
